@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pengeras Suara HP</title>
+<meta name="claude:search" content="Pengeras suara di HP yang meneruskan mikrofon langsung ke speaker. Pilih mik dan speaker, atur volume, bass, treble, gema, dan penyaring dengung. Mirip megafon atau karaoke sederhana.">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0f3;--card:#fff;--ink:#151922;--mut:#626b7a;--line:#dfe2e8;--acc:#3b5bfd;--live:#e5484d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--card:#171b22;--ink:#eef1f6;--mut:#929bab;--line:#2a303b;--acc:#7b90ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1116;--card:#171b22;--ink:#eef1f6;--mut:#929bab;--line:#2a303b;--acc:#7b90ff;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 Manrope,system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:24px 20px 32px}
+h1{margin:0;text-align:center;font-size:1.05rem;font-weight:700}
+#btn{--lvl:0;--c:var(--acc);width:164px;height:164px;margin:44px auto 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-radius:50%;border:2px solid var(--c);background:var(--card);color:var(--ink);font:700 1rem Manrope,system-ui,sans-serif;box-shadow:0 0 0 calc(10px + var(--lvl)*28px) color-mix(in srgb,var(--c) 14%,transparent)}
+#btn.on{--c:var(--live);background:var(--live);color:#fff}
+#btn svg{width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+#msg{text-align:center;color:var(--mut);margin:36px 0 16px;min-height:3em}
+.card{background:var(--card);border-radius:20px;padding:4px 18px}
+label{display:block;padding:14px 0}
+label+label{border-top:1px solid var(--line)}
+output{float:right;color:var(--mut);font-variant-numeric:tabular-nums}
+input[type=range]{display:block;width:100%;height:28px;margin:6px 0 0;accent-color:var(--acc)}
+label.c{display:flex;justify-content:space-between;align-items:center;gap:12px}
+input[type=checkbox]{appearance:none;flex:none;margin:0;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;cursor:pointer}
+input[type=checkbox]::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .2s}
+input[type=checkbox]:checked{background:var(--acc)}
+input[type=checkbox]:checked::before{transform:translateX(18px)}
+details{margin-top:12px}
+#kara,#kara+label{border-top:1px solid var(--line)}
+summary{padding:14px 0;font-weight:700;cursor:pointer}
+select{width:100%;margin-top:8px;padding:11px;font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#note{color:var(--mut);font-size:.85rem;margin:0 0 12px}
+</style>
+</head>
+<body>
+<main>
+<h1>Pengeras Suara</h1>
+<button id="btn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><span id="txt">Nyalakan</span></button>
+<p id="msg" role="status">Kecilkan dulu volume HP, lalu nyalakan.</p>
+<div class="card">
+<label>Volume <output></output><input type="range" id="vol" min="0" max="100" value="50" data-u="%"></label>
+<label class="c">Mode boost<input type="checkbox" id="boost"></label>
+<label>Jangkauan mik <output></output><input type="range" id="range" min="0" max="100" value="40" data-u="%"></label>
+<label class="c">Hanya suara manusia<input type="checkbox" id="voice" checked></label>
+</div>
+<details class="card">
+<summary>Setelan lanjutan</summary>
+<label class="c">Mode karaoke<input type="checkbox" id="karaoke"></label>
+<div id="kara" hidden>
+<label>Pilih lagu<input type="file" id="song" accept="audio/*" style="display:block;width:100%;margin-top:8px;font:inherit"></label>
+<audio id="player" controls style="width:100%"></audio>
+<label>Volume musik <output></output><input type="range" id="mvol" min="0" max="100" value="60" data-u="%"></label>
+</div>
+<label>Mikrofon<select id="mic"><option value="">Otomatis</option></select></label>
+<label>Speaker<select id="spk" disabled><option value="">Otomatis</option></select></label>
+<p id="note">Daftar perangkat muncul setelah mik dinyalakan.</p>
+<label>Bass <output></output><input type="range" id="bass" min="-12" max="12" value="0" data-u=" dB"></label>
+<label>Treble <output></output><input type="range" id="treb" min="-12" max="12" value="0" data-u=" dB"></label>
+<label>Gema <output></output><input type="range" id="echo" min="0" max="80" value="0" data-u="%"></label>
+<label class="c">Peredam gema<input type="checkbox" id="aec" checked></label>
+<label class="c">Peredam derau<input type="checkbox" id="ns" checked></label>
+<label class="c">Penguat otomatis<input type="checkbox" id="agc"></label>
+<label class="c">Pelindung dengung<input type="checkbox" id="guard" checked></label>
+</details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const btn=$("btn"),mic=$("mic"),spk=$("spk"),vol=$("vol"),bass=$("bass"),treb=$("treb"),echo=$("echo");
+let ctx,stream,n,raf,busy=false,loud=0,perm=null;
+const say=t=>$("msg").textContent=t;
+const isFile=["file:","content:"].includes(location.protocol);
+const fileMsg="Halaman ini dibuka dari file, jadi mik tidak bisa dipakai. Buka tautan web aplikasinya di Chrome.";
+const val=x=>typeof x==="string"?x:(x&&(x.microphone||x.state))||"";
+async function askMic(){
+  if(!perm)return "";
+  try{
+    let s=val(await perm.state("microphone"));
+    if(!["granted","denied","unavailable"].includes(s)){await perm.request(["microphone"]);s=val(await perm.state("microphone"))}
+    return s;
+  }catch(e){return ""}
+}
+if(window.claude&&window.claude.use)window.claude.use("permissions").then(p=>{perm=p;askMic()}).catch(()=>{});
+const canSink=!!(window.AudioContext&&"setSinkId" in AudioContext.prototype);
+function apply(){
+  document.querySelectorAll("input[type=range]").forEach(r=>r.previousElementSibling.textContent=r.value+(r.dataset.u||""));
+  $("player").volume=$("mvol").value/100;
+  if(!n)return;
+  const set=(p,v)=>p.setTargetAtTime(v,ctx.currentTime,.02);
+  const on=$("voice").checked,r=$("range").value/100;
+  n.hp.forEach(f=>set(f.frequency,on?170:60));
+  n.lp.forEach(f=>set(f.frequency,on?4200:16000));
+  set(n.pre.gain,1+3*r*r);
+  set(n.gain.gain,vol.value/100*($("boost").checked?8:3));set(n.bass.gain,+bass.value);set(n.treb.gain,+treb.value);set(n.wet.gain,echo.value/100);
+}
+function fill(sel,list,name){
+  const old=sel.value;
+  sel.length=1;
+  list.forEach((d,i)=>sel.add(new Option(d.label||name+" "+(i+1),d.deviceId)));
+  sel.value=list.some(d=>d.deviceId===old)?old:"";
+}
+async function devices(){
+  try{
+    const all=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.deviceId&&d.deviceId!=="default");
+    fill(mic,all.filter(d=>d.kind==="audioinput"),"Mik");
+    const outs=canSink?all.filter(d=>d.kind==="audiooutput"):[];
+    fill(spk,outs,"Speaker");
+    spk.disabled=!outs.length;
+    $("note").textContent=outs.length?"":"Browser ini tidak memberi pilihan speaker. Keluaran diatur HP: colok headset atau sambungkan speaker Bluetooth untuk memindahkannya.";
+  }catch(e){}
+}
+async function setOut(){
+  if(!ctx||!canSink)return;
+  try{await ctx.setSinkId(spk.value)}catch(e){spk.value="";say("Browser menolak memilih speaker itu, jadi keluaran mengikuti HP.")}
+}
+function stop(){
+  cancelAnimationFrame(raf);
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(ctx)ctx.close();
+  ctx=stream=n=null;loud=0;
+  btn.classList.remove("on");btn.setAttribute("aria-pressed","false");
+  btn.style.setProperty("--lvl",0);$("txt").textContent="Nyalakan";
+}
+async function start(){
+  if(busy)return;
+  if(isFile)return say(fileMsg);
+  busy=true;
+  let st="";
+  try{
+    try{if(navigator.audioSession)navigator.audioSession.type="play-and-record"}catch(e){}
+    ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
+    ctx.resume();
+    st=await askMic();
+    const audio={echoCancellation:$("aec").checked,noiseSuppression:$("ns").checked,autoGainControl:$("agc").checked,voiceIsolation:$("voice").checked};
+    if(mic.value)audio.deviceId={exact:mic.value};
+    stream=await navigator.mediaDevices.getUserMedia({audio});
+    const src=ctx.createMediaStreamSource(stream);
+    const filt=(type,hz)=>{const x=ctx.createBiquadFilter();x.type=type;x.frequency.value=hz;return x};
+    const two=(type,hz)=>[filt(type,hz),filt(type,hz)];
+    n={hp:two("highpass",170),lp:two("lowpass",4200),pre:ctx.createGain(),bass:filt("lowshelf",200),treb:filt("highshelf",3000),gain:ctx.createGain(),wet:ctx.createGain()};
+    const an=ctx.createAnalyser(),lv=ctx.createAnalyser(),gate=ctx.createGain(),delay=ctx.createDelay(),fb=ctx.createGain(),comp=ctx.createDynamicsCompressor(),lim=ctx.createDynamicsCompressor(),clip=ctx.createWaveShaper();
+    an.fftSize=lv.fftSize=1024;an.smoothingTimeConstant=.3;
+    delay.delayTime.value=.25;fb.gain.value=.35;
+    comp.threshold.value=-24;comp.ratio.value=4;
+    lim.threshold.value=-4;lim.ratio.value=20;lim.attack.value=.002;
+    clip.curve=Float32Array.from({length:1025},(_,i)=>Math.tanh(1.5*(i/512-1))/.92);
+    gate.gain.value=.02;
+    src.connect(an);
+    src.connect(n.hp[0]).connect(n.hp[1]).connect(n.lp[0]).connect(n.lp[1]).connect(gate);
+    n.lp[1].connect(lv);
+    gate.connect(n.pre).connect(n.bass).connect(n.treb).connect(comp).connect(n.gain).connect(lim).connect(clip).connect(ctx.destination);
+    n.gain.connect(delay);delay.connect(fb).connect(delay);delay.connect(n.wet).connect(lim);
+    apply();
+    btn.classList.add("on");btn.setAttribute("aria-pressed","true");
+    $("txt").textContent="Matikan";
+    say("Aktif. Mik: "+(stream.getAudioTracks()[0].label||"otomatis"));
+    await devices();await setOut();
+    if(!an||!stream)return;
+    const buf=new Float32Array(1024),spec=new Float32Array(512),hz=ctx.sampleRate/1024;
+    const level=a=>{a.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;return Math.sqrt(s/1024)};
+    let floor=.01,until=0;
+    const tick=t=>{
+      const raw=level(an),v=level(lv),r=$("range").value/100;
+      floor=Math.max(.001,Math.min(v,floor*1.002));
+      let human=true;
+      if($("voice").checked){
+        an.getFloatFrequencyData(spec);
+        let band=0,all=0;
+        for(let i=1;i<512;i++){const p=10**(spec[i]/10);all+=p;if(i*hz>150&&i*hz<3800)band+=p}
+        human=band>all*.6;
+      }
+      if(human&&v>Math.max(.045*(1-r)**2+.002,floor*2.5))until=t+350;
+      gate.gain.setTargetAtTime(t<until?1:.02,ctx.currentTime,t<until?.008:.1);
+      btn.style.setProperty("--lvl",Math.min(1,raw*6));
+      const k=$("karaoke").checked;
+      if($("guard").checked&&raw>(k?.3:.2)){
+        loud=loud||t;
+        if(t-loud>(k?2500:1200)){vol.value=Math.round(vol.value/2);apply();loud=0;say("Ada dengung, jadi volume diturunkan. Jauhkan mik dari speaker.")}
+      }else loud=0;
+      raf=requestAnimationFrame(tick);
+    };
+    raf=requestAnimationFrame(tick);
+  }catch(e){
+    stop();
+    if(e.name==="OverconstrainedError"){mic.value="";say("Mik itu sudah tidak tersambung. Ketuk Nyalakan lagi.")}
+    else say(e.name==="NotFoundError"?"Mikrofon tidak ditemukan.":"Mik tidak bisa dibuka. Cek izin Mikrofon di Chrome, lalu muat ulang. (Kode: "+e.name+(st?", "+st:"")+")");
+  }finally{busy=false}
+}
+const restart=()=>{if(stream&&!busy){stop();start()}};
+btn.onclick=()=>{if(busy)return;if(stream){stop();say("Mik mati.")}else start()};
+document.querySelectorAll("input[type=range]").forEach(r=>r.oninput=apply);
+mic.onchange=$("aec").onchange=$("ns").onchange=$("agc").onchange=$("voice").onchange=restart;
+spk.onchange=setOut;
+$("boost").onchange=apply;
+if(navigator.mediaDevices)navigator.mediaDevices.addEventListener("devicechange",()=>{if(stream)devices()});
+const player=$("player");
+let before=null,url=null,picking=false;
+$("karaoke").onchange=()=>{
+  const on=$("karaoke").checked;
+  if(on)before={voice:$("voice").checked,ns:$("ns").checked,aec:$("aec").checked,echo:echo.value,range:$("range").value};
+  const s=on?{voice:false,ns:false,aec:false,echo:30,range:30}:before;
+  ["voice","ns","aec"].forEach(id=>$(id).checked=s[id]);
+  echo.value=s.echo;$("range").value=s.range;
+  $("kara").hidden=!on;
+  if(!on)player.pause();
+  apply();restart();
+};
+$("song").onclick=()=>{picking=true};
+$("song").onchange=e=>{
+  picking=false;
+  const f=e.target.files[0];
+  if(!f)return;
+  if(url)URL.revokeObjectURL(url);
+  url=URL.createObjectURL(f);player.src=url;
+};
+player.onerror=()=>say("Lagu itu tidak bisa diputar. Coba file MP3 atau M4A.");
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden){picking=false;if(ctx)ctx.resume()}
+  else if(stream&&!picking){stop();say("Mik dimatikan karena halaman ditinggalkan.")}
+});
+apply();
+</script>
+</body>
+</html>
