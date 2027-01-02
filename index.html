@@ -35,7 +35,7 @@ details{margin-top:12px}
 #kara,#kara+label{border-top:1px solid var(--line)}
 summary{padding:14px 0;font-weight:700;cursor:pointer}
 select{width:100%;margin-top:8px;padding:11px;font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-#note{color:var(--mut);font-size:.85rem;margin:0 0 12px}
+.note{color:var(--mut);font-size:.85rem;margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -59,14 +59,15 @@ select{width:100%;margin-top:8px;padding:11px;font:inherit;border-radius:12px;bo
 </div>
 <label>Mikrofon<select id="mic"><option value="">Otomatis</option></select></label>
 <label>Speaker<select id="spk" disabled><option value="">Otomatis</option></select></label>
-<p id="note">Daftar perangkat muncul setelah mik dinyalakan.</p>
+<p id="note" class="note">Daftar perangkat muncul setelah mik dinyalakan.</p>
 <label>Bass <output></output><input type="range" id="bass" min="-12" max="12" value="0" data-u=" dB"></label>
 <label>Treble <output></output><input type="range" id="treb" min="-12" max="12" value="0" data-u=" dB"></label>
 <label>Gema <output></output><input type="range" id="echo" min="0" max="80" value="0" data-u="%"></label>
-<label class="c">Peredam gema<input type="checkbox" id="aec" checked></label>
-<label class="c">Peredam derau<input type="checkbox" id="ns" checked></label>
-<label class="c">Penguat otomatis<input type="checkbox" id="agc"></label>
 <label class="c">Pelindung dengung<input type="checkbox" id="guard" checked></label>
+<label class="c">Peredam gema<input type="checkbox" id="aec"></label>
+<label class="c">Peredam derau<input type="checkbox" id="ns"></label>
+<label class="c">Penguat otomatis<input type="checkbox" id="agc"></label>
+<p class="note">Pakai speaker Bluetooth? Biarkan tiga setelan terakhir mati. Kalau dinyalakan, HP masuk mode panggilan dan suara bisa pindah ke speaker HP.</p>
 </details>
 </main>
 <script>
@@ -111,7 +112,7 @@ async function devices(){
     const outs=canSink?all.filter(d=>d.kind==="audiooutput"):[];
     fill(spk,outs,"Speaker");
     spk.disabled=!outs.length;
-    $("note").textContent=outs.length?"":"Browser ini tidak memberi pilihan speaker. Keluaran diatur HP: colok headset atau sambungkan speaker Bluetooth untuk memindahkannya.";
+    $("note").textContent=outs.length?"":"Browser ini tidak memberi pilihan speaker, jadi keluaran diatur HP. Sambungkan speaker Bluetooth dulu, baru nyalakan mik.";
   }catch(e){}
 }
 async function setOut(){
@@ -136,7 +137,9 @@ async function start(){
     ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
     ctx.resume();
     st=await askMic();
-    const audio={echoCancellation:$("aec").checked,noiseSuppression:$("ns").checked,autoGainControl:$("agc").checked,voiceIsolation:$("voice").checked};
+    // Kalau semua pengolahan bawaan mati, Chrome Android tidak masuk mode panggilan,
+    // jadi suara tetap lewat jalur media (speaker Bluetooth).
+    const audio={echoCancellation:$("aec").checked,noiseSuppression:$("ns").checked,autoGainControl:$("agc").checked};
     if(mic.value)audio.deviceId={exact:mic.value};
     stream=await navigator.mediaDevices.getUserMedia({audio});
     const src=ctx.createMediaStreamSource(stream);
@@ -158,7 +161,8 @@ async function start(){
     apply();
     btn.classList.add("on");btn.setAttribute("aria-pressed","true");
     $("txt").textContent="Matikan";
-    say("Aktif. Mik: "+(stream.getAudioTracks()[0].label||"otomatis"));
+    const call=audio.echoCancellation||audio.noiseSuppression||audio.autoGainControl;
+    say("Aktif. Mik: "+(stream.getAudioTracks()[0].label||"otomatis")+(call?". Peredam HP menyala: suara bisa keluar di speaker HP, bukan Bluetooth.":""));
     await devices();await setOut();
     if(!an||!stream)return;
     const buf=new Float32Array(1024),spec=new Float32Array(512),hz=ctx.sampleRate/1024;
@@ -194,9 +198,9 @@ async function start(){
 const restart=()=>{if(stream&&!busy){stop();start()}};
 btn.onclick=()=>{if(busy)return;if(stream){stop();say("Mik mati.")}else start()};
 document.querySelectorAll("input[type=range]").forEach(r=>r.oninput=apply);
-mic.onchange=$("aec").onchange=$("ns").onchange=$("agc").onchange=$("voice").onchange=restart;
+mic.onchange=$("aec").onchange=$("ns").onchange=$("agc").onchange=restart;
 spk.onchange=setOut;
-$("boost").onchange=apply;
+$("boost").onchange=$("voice").onchange=apply;
 if(navigator.mediaDevices)navigator.mediaDevices.addEventListener("devicechange",()=>{if(stream)devices()});
 const player=$("player");
 let before=null,url=null,picking=false;
